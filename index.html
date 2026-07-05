@@ -1,0 +1,2169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>BMS Stopper · Dashboard</title>
+
+    <!-- Chart.js & Font Awesome (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+    <style>
+        /* ───────────── RESET & BASE ───────────── */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        :root {
+            --bg-primary: #0b1120;
+            --bg-card: #1a2332;
+            --bg-card-hover: #1f2a3d;
+            --bg-input: #0f172a;
+            --border-subtle: #1e2d45;
+            --text-primary: #e8edf5;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --blue: #3b82f6;
+            --blue-hover: #2563eb;
+            --red: #dc2626;
+            --red-hover: #b91c1c;
+            --green: #22c55e;
+            --green-hover: #16a34a;
+            --yellow: #eab308;
+            --orange: #f97316;
+            --shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --transition: 0.25s ease;
+            --font: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        html {
+            font-size: 16px;
+            scroll-behavior: smooth;
+        }
+        body {
+            font-family: var(--font);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-input);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--blue);
+            border-radius: 10px;
+        }
+
+        /* ───────────── APP SHELL ───────────── */
+        .app {
+            max-width: 1300px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* ───────────── HEADER ───────────── */
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px 20px;
+            padding: 16px 20px;
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+            border: 1px solid var(--border-subtle);
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .header-left .logo {
+            font-size: 28px;
+            line-height: 1;
+        }
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .header-left .sub {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 400;
+            -webkit-text-fill-color: var(--text-muted);
+            background: none;
+            margin-left: 4px;
+        }
+        .header-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+        .header-controls select {
+            background: var(--bg-input);
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
+            padding: 8px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            cursor: pointer;
+            min-width: 130px;
+            font-family: var(--font);
+        }
+        .header-controls select:focus {
+            outline: 2px solid var(--blue);
+            outline-offset: 1px;
+        }
+        .status-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-size: 13px;
+            font-weight: 600;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+        .status-chip .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+            transition: background 0.3s;
+        }
+        .status-chip .dot.off {
+            background: #475569;
+        }
+        .status-chip .dot.connecting {
+            background: var(--yellow);
+            animation: pulse-dot 0.8s infinite;
+        }
+        .status-chip .dot.connected {
+            background: var(--green);
+        }
+        .status-chip .dot.error {
+            background: var(--red);
+        }
+        @keyframes pulse-dot {
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.4;
+                transform: scale(0.8);
+            }
+        }
+
+        .btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font);
+            white-space: nowrap;
+        }
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        .btn-primary {
+            background: var(--blue);
+            color: #fff;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: var(--blue-hover);
+            transform: translateY(-1px);
+        }
+        .btn-danger {
+            background: var(--red);
+            color: #fff;
+        }
+        .btn-danger:hover:not(:disabled) {
+            background: var(--red-hover);
+            transform: translateY(-1px);
+        }
+        .btn-success {
+            background: var(--green);
+            color: #fff;
+        }
+        .btn-success:hover:not(:disabled) {
+            background: var(--green-hover);
+            transform: translateY(-1px);
+        }
+        .btn-outline {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-subtle);
+        }
+        .btn-outline:hover:not(:disabled) {
+            background: var(--bg-card-hover);
+            color: var(--text-primary);
+        }
+        .btn-sm {
+            padding: 5px 12px;
+            font-size: 12px;
+        }
+
+        /* ───────────── TOAST ───────────── */
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-width: 380px;
+            width: 100%;
+            pointer-events: none;
+        }
+        .toast {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 14px 18px;
+            box-shadow: var(--shadow);
+            pointer-events: auto;
+            animation: slideUp 0.3s ease;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            font-size: 14px;
+            border-left: 4px solid var(--blue);
+        }
+        .toast.error {
+            border-left-color: var(--red);
+        }
+        .toast.success {
+            border-left-color: var(--green);
+        }
+        .toast.warning {
+            border-left-color: var(--yellow);
+        }
+        .toast .toast-icon {
+            font-size: 18px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+        .toast .toast-msg {
+            flex: 1;
+            word-break: break-word;
+        }
+        .toast .toast-close {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 16px;
+            padding: 0 4px;
+            flex-shrink: 0;
+        }
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ───────────── DASHBOARD GRID ───────────── */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .metric-card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 18px 20px;
+            border: 1px solid var(--border-subtle);
+            transition: all var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+        .metric-card:hover {
+            background: var(--bg-card-hover);
+            border-color: #2a3a55;
+        }
+        .metric-card .label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .metric-card .value {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+        .metric-card .value .unit {
+            font-size: 14px;
+            font-weight: 400;
+            color: var(--text-secondary);
+            margin-left: 4px;
+        }
+        .metric-card .sub {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .metric-card .trend {
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 6px;
+        }
+        .metric-card .trend.up {
+            color: var(--green);
+        }
+        .metric-card .trend.down {
+            color: var(--red);
+        }
+        .metric-card .badge {
+            position: absolute;
+            top: 12px;
+            right: 14px;
+            font-size: 22px;
+            opacity: 0.15;
+        }
+
+        /* ───────────── CHARTS ───────────── */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .chart-box {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 16px 18px 12px;
+            border: 1px solid var(--border-subtle);
+            transition: all var(--transition);
+        }
+        .chart-box:hover {
+            border-color: #2a3a55;
+        }
+        .chart-box .chart-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .chart-box canvas {
+            width: 100% !important;
+            height: auto !important;
+            max-height: 160px;
+        }
+
+        /* ───────────── CELL VOLTAGES ───────────── */
+        .cells-section {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 18px 20px;
+            border: 1px solid var(--border-subtle);
+            margin-bottom: 20px;
+        }
+        .cells-section .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .cells-section .section-header h3 {
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .cells-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+            gap: 8px;
+        }
+        .cell-item {
+            background: var(--bg-input);
+            border-radius: var(--radius-sm);
+            padding: 8px 6px;
+            text-align: center;
+            border: 1px solid var(--border-subtle);
+            transition: all var(--transition);
+            font-size: 13px;
+        }
+        .cell-item .cell-num {
+            font-size: 10px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+        .cell-item .cell-volt {
+            font-weight: 700;
+            font-size: 14px;
+        }
+        .cell-item .cell-bal {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .cell-item .cell-bal.active {
+            color: var(--yellow);
+        }
+        .cell-item.low {
+            border-color: var(--orange);
+        }
+        .cell-item.critical {
+            border-color: var(--red);
+        }
+        .cell-item.high {
+            border-color: var(--green);
+        }
+
+        /* ───────────── STATUS & ALARMS ───────────── */
+        .status-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px 20px;
+            margin-bottom: 20px;
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 16px 20px;
+            border: 1px solid var(--border-subtle);
+            align-items: center;
+        }
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+        .status-item .indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .status-item .indicator.on {
+            background: var(--green);
+            box-shadow: 0 0 12px rgba(34, 197, 94, 0.3);
+        }
+        .status-item .indicator.off {
+            background: #475569;
+        }
+        .status-item .indicator.warn {
+            background: var(--yellow);
+            box-shadow: 0 0 12px rgba(234, 179, 8, 0.3);
+        }
+        .status-item .indicator.error {
+            background: var(--red);
+            box-shadow: 0 0 12px rgba(220, 38, 38, 0.3);
+        }
+        .alarm-box {
+            background: #1a1a2e;
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            border-left: 3px solid var(--yellow);
+            flex: 1;
+            min-width: 150px;
+        }
+        .alarm-box.error {
+            border-left-color: var(--red);
+            color: #fca5a5;
+        }
+        .alarm-box .alarm-title {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* ───────────── LOG PANEL ───────────── */
+        .log-section {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 16px 20px;
+            border: 1px solid var(--border-subtle);
+            margin-bottom: 20px;
+        }
+        .log-section .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px 12px;
+            margin-bottom: 10px;
+        }
+        .log-section .log-header h3 {
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .log-section .log-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .log-section .log-body {
+            background: var(--bg-input);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            max-height: 140px;
+            overflow-y: auto;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 12px;
+            color: var(--text-secondary);
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.6;
+            border: 1px solid var(--border-subtle);
+        }
+        .log-section .log-body .log-time {
+            color: var(--text-muted);
+            margin-right: 8px;
+        }
+        .log-section .log-body .log-ok {
+            color: var(--green);
+        }
+        .log-section .log-body .log-err {
+            color: var(--red);
+        }
+        .log-section .log-body .log-warn {
+            color: var(--yellow);
+        }
+        .log-section .log-body .log-info {
+            color: var(--blue);
+        }
+
+        /* ───────────── CONTROLS ROW ───────────── */
+        .controls-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 16px 20px;
+            border: 1px solid var(--border-subtle);
+            align-items: center;
+        }
+        .controls-row .spacer {
+            flex: 1;
+        }
+        .controls-row .poll-interval {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        .controls-row .poll-interval input {
+            width: 60px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-family: var(--font);
+            font-size: 13px;
+            text-align: center;
+        }
+        .controls-row .poll-interval input:focus {
+            outline: 2px solid var(--blue);
+            outline-offset: 1px;
+        }
+
+        /* ───────────── RESPONSIVE ───────────── */
+        @media (max-width: 700px) {
+            .header {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px;
+            }
+            .header-left {
+                justify-content: center;
+            }
+            .header-controls {
+                justify-content: center;
+            }
+            .header-controls select {
+                min-width: 100px;
+                flex: 1;
+            }
+            .dashboard {
+                grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+                gap: 10px;
+            }
+            .metric-card .value {
+                font-size: 22px;
+            }
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            .cells-grid {
+                grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+            }
+            .status-row {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+            }
+            .controls-row {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+            }
+            .controls-row .spacer {
+                display: none;
+            }
+            .controls-row .poll-interval {
+                justify-content: center;
+            }
+            .btn {
+                justify-content: center;
+            }
+            .toast-container {
+                left: 16px;
+                right: 16px;
+                max-width: none;
+                bottom: 16px;
+            }
+        }
+        @media (max-width: 400px) {
+            body {
+                padding: 8px;
+            }
+            .header {
+                padding: 12px 14px;
+            }
+            .metric-card {
+                padding: 12px 14px;
+            }
+            .metric-card .value {
+                font-size: 20px;
+            }
+        }
+
+        /* ───────────── SPINNER ───────────── */
+        .spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2.5px solid rgba(255, 255, 255, 0.15);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ───────────── MISC ───────────── */
+        .text-muted {
+            color: var(--text-muted);
+        }
+        .mt-8 {
+            margin-top: 8px;
+        }
+        .gap-4 {
+            gap: 4px;
+        }
+        .flex-center {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .w-full {
+            width: 100%;
+        }
+        .truncate {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .chip {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 50px;
+            font-size: 11px;
+            font-weight: 600;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+        }
+        .chip.green {
+            background: rgba(34, 197, 94, 0.15);
+            color: var(--green);
+            border-color: rgba(34, 197, 94, 0.25);
+        }
+        .chip.red {
+            background: rgba(220, 38, 38, 0.15);
+            color: var(--red);
+            border-color: rgba(220, 38, 38, 0.25);
+        }
+        .chip.yellow {
+            background: rgba(234, 179, 8, 0.15);
+            color: var(--yellow);
+            border-color: rgba(234, 179, 8, 0.25);
+        }
+        .chip.blue {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--blue);
+            border-color: rgba(59, 130, 246, 0.25);
+        }
+    </style>
+</head>
+<body>
+    <div class="app" id="app">
+
+        <!-- ─── HEADER ─── -->
+        <header class="header">
+            <div class="header-left">
+                <span class="logo">🔋</span>
+                <h1>BMS Stopper <span class="sub">· Dashboard</span></h1>
+            </div>
+            <div class="header-controls">
+                <select id="brandSelect">
+                    <option value="jbd">JBD (Jiabaida)</option>
+                    <option value="daly">Daly</option>
+                    <option value="jk">JK (Jikong) ⚠️</option>
+                    <option value="marstek">Marstek Venus E ⚠️</option>
+                </select>
+                <span class="status-chip" id="statusChip">
+                    <span class="dot off" id="statusDot"></span>
+                    <span id="statusText">Disconnected</span>
+                </span>
+                <button class="btn btn-primary" id="connectBtn">
+                    <i class="fas fa-bluetooth"></i> Connect
+                </button>
+            </div>
+        </header>
+
+        <!-- ─── CONTROLS ROW ─── -->
+        <div class="controls-row">
+            <button class="btn btn-danger" id="stopBtn" disabled>
+                <i class="fas fa-stop-circle"></i> STOP Discharge
+            </button>
+            <button class="btn btn-success" id="startBtn" disabled>
+                <i class="fas fa-play-circle"></i> START Discharge
+            </button>
+            <span class="spacer"></span>
+            <div class="poll-interval">
+                <i class="fas fa-sync-alt"></i>
+                <span>Poll</span>
+                <input type="number" id="pollInterval" value="3" min="1" max="30" step="0.5" />
+                <span>s</span>
+                <button class="btn btn-outline btn-sm" id="pollToggleBtn" disabled>
+                    <i class="fas fa-pause" id="pollIcon"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ─── METRICS DASHBOARD ─── -->
+        <div class="dashboard" id="dashboard">
+            <div class="metric-card">
+                <div class="label"><i class="fas fa-bolt" style="color:var(--yellow);"></i> Voltage</div>
+                <div class="value" id="metricVoltage">-- <span class="unit">V</span></div>
+                <div class="sub" id="metricVoltageSub">Pack</div>
+            </div>
+            <div class="metric-card">
+                <div class="label"><i class="fas fa-arrow-right" style="color:var(--blue);"></i> Current</div>
+                <div class="value" id="metricCurrent">-- <span class="unit">A</span></div>
+                <div class="sub" id="metricCurrentSub">±</div>
+            </div>
+            <div class="metric-card">
+                <div class="label"><i class="fas fa-percentage" style="color:var(--green);"></i> SOC</div>
+                <div class="value" id="metricSOC">-- <span class="unit">%</span></div>
+                <div class="sub" id="metricSOCSub">State of Charge</div>
+            </div>
+            <div class="metric-card">
+                <div class="label"><i class="fas fa-thermometer-half" style="color:var(--orange);"></i> Temp</div>
+                <div class="value" id="metricTemp">-- <span class="unit">°C</span></div>
+                <div class="sub" id="metricTempSub">Max / Min</div>
+            </div>
+            <div class="metric-card">
+                <div class="label"><i class="fas fa-database" style="color:var(--blue);"></i> Capacity</div>
+                <div class="value" id="metricCapacity">-- <span class="unit">Ah</span></div>
+                <div class="sub" id="metricCapacitySub">Remaining / Total</div>
+            </div>
+            <div class="metric-card">
+                <div class="label"><i class="fas fa-sync" style="color:var(--text-muted);"></i> Cycles</div>
+                <div class="value" id="metricCycles">--</div>
+                <div class="sub">Cycle Count</div>
+            </div>
+        </div>
+
+        <!-- ─── STATUS ROW ─── -->
+        <div class="status-row" id="statusRow">
+            <div class="status-item">
+                <span class="indicator off" id="indicatorCharge"></span>
+                <span>Charge</span>
+                <span class="text-muted" id="statusChargeText">—</span>
+            </div>
+            <div class="status-item">
+                <span class="indicator off" id="indicatorDischarge"></span>
+                <span>Discharge</span>
+                <span class="text-muted" id="statusDischargeText">—</span>
+            </div>
+            <div class="status-item">
+                <span class="indicator off" id="indicatorMosfet"></span>
+                <span>MOSFET</span>
+                <span class="text-muted" id="statusMosfetText">—</span>
+            </div>
+            <div class="status-item">
+                <span class="indicator off" id="indicatorBalance"></span>
+                <span>Balancing</span>
+                <span class="text-muted" id="statusBalanceText">—</span>
+            </div>
+            <div class="alarm-box" id="alarmBox">
+                <span class="alarm-title"><i class="fas fa-shield-alt"></i> Status</span>
+                <span id="alarmText">Ready</span>
+            </div>
+        </div>
+
+        <!-- ─── CHARTS ─── -->
+        <div class="charts-grid">
+            <div class="chart-box">
+                <div class="chart-title"><i class="fas fa-chart-line" style="color:var(--blue);"></i> Voltage (V)</div>
+                <canvas id="chartVoltage"></canvas>
+            </div>
+            <div class="chart-box">
+                <div class="chart-title"><i class="fas fa-chart-line" style="color:var(--yellow);"></i> Current (A)</div>
+                <canvas id="chartCurrent"></canvas>
+            </div>
+            <div class="chart-box">
+                <div class="chart-title"><i class="fas fa-chart-line" style="color:var(--green);"></i> SOC (%)</div>
+                <canvas id="chartSOC"></canvas>
+            </div>
+            <div class="chart-box">
+                <div class="chart-title"><i class="fas fa-chart-line" style="color:var(--orange);"></i> Temperature (°C)</div>
+                <canvas id="chartTemp"></canvas>
+            </div>
+        </div>
+
+        <!-- ─── CELL VOLTAGES ─── -->
+        <div class="cells-section" id="cellsSection">
+            <div class="section-header">
+                <h3><i class="fas fa-layer-group" style="color:var(--blue);"></i> Cell Voltages</h3>
+                <span class="text-muted" id="cellCountLabel">0 cells</span>
+            </div>
+            <div class="cells-grid" id="cellsGrid">
+                <div class="text-muted" style="grid-column:1/-1;text-align:center;padding:12px;">No data</div>
+            </div>
+        </div>
+
+        <!-- ─── LOG ─── -->
+        <div class="log-section">
+            <div class="log-header">
+                <h3><i class="fas fa-terminal" style="color:var(--text-secondary);"></i> Event Log</h3>
+                <div class="log-actions">
+                    <button class="btn btn-outline btn-sm" id="logCopyBtn"><i class="fas fa-copy"></i> Copy</button>
+                    <button class="btn btn-outline btn-sm" id="logExportCsvBtn"><i class="fas fa-file-csv"></i> CSV</button>
+                    <button class="btn btn-outline btn-sm" id="logExportJsonBtn"><i class="fas fa-file-json"></i> JSON</button>
+                    <button class="btn btn-outline btn-sm" id="logClearBtn"><i class="fas fa-trash-alt"></i> Clear</button>
+                </div>
+            </div>
+            <div class="log-body" id="logBody">⏳ Ready — select BMS brand and click Connect.</div>
+        </div>
+
+        <!-- ─── FOOTER NOTE ─── -->
+        <div style="font-size:12px;color:var(--text-muted);text-align:center;padding:8px 0 4px;border-top:1px solid var(--border-subtle);">
+            <i class="fas fa-shield-alt"></i> Emergency power cut — use only when vehicle is stationary.
+            <span class="text-muted" style="display:inline-block;margin-left:12px;">
+                <i class="fas fa-code-branch"></i> v2.0
+            </span>
+        </div>
+    </div>
+
+    <!-- ─── TOAST CONTAINER ─── -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // ════════════════════════════════════════════════════════════════
+        //  EXPERT BMS DASHBOARD — SINGLE FILE APPLICATION
+        //  Architecture: Classes for Connector, Protocol, Data, UI, Charts, Logger
+        //  Supports: JBD (full), Daly (full), JK (partial), Marstek (partial)
+        // ════════════════════════════════════════════════════════════════
+
+        (() => {
+            'use strict';
+
+            // ──────────────────────────────────────────────────────────────
+            //  1.  CONFIGURATION & CONSTANTS
+            // ──────────────────────────────────────────────────────────────
+
+            const BRAND_CONFIG = {
+                jbd: {
+                    id: 'jbd',
+                    name: 'JBD',
+                    serviceUUID: '0000ff00-0000-1000-8000-00805f9b34fb',
+                    writeCharUUID: '0000ff02-0000-1000-8000-00805f9b34fb',
+                    readCharUUID: '0000ff01-0000-1000-8000-00805f9b34fb',
+                    notifyCharUUID: '0000ff01-0000-1000-8000-00805f9b34fb',
+                    // Commands (verified)
+                    disableCmd: new Uint8Array([0xDD, 0xA5, 0x03, 0x00, 0xFF, 0xFD, 0x77]),
+                    enableCmd: new Uint8Array([0xDD, 0xA5, 0x03, 0x01, 0xFF, 0xFC, 0x77]),
+                    readCmd: new Uint8Array([0xDD, 0xA5, 0x04, 0x00, 0xFF, 0xFC, 0x77]),
+                    hasRead: true,
+                    hasNotify: true,
+                },
+                daly: {
+                    id: 'daly',
+                    name: 'Daly',
+                    serviceUUID: '0000fff0-0000-1000-8000-00805f9b34fb',
+                    writeCharUUID: '0000fff1-0000-1000-8000-00805f9b34fb',
+                    readCharUUID: '0000fff1-0000-1000-8000-00805f9b34fb',
+                    notifyCharUUID: null,
+                    // Modbus: Write Single Register 0x06 to 0x00A6
+                    disableCmd: new Uint8Array([0x06, 0x00, 0xA6, 0x00, 0x00]),
+                    enableCmd: new Uint8Array([0x06, 0x00, 0xA6, 0x00, 0x01]),
+                    readCmd: new Uint8Array([0x03, 0x00, 0xA0, 0x00, 0x0A]),
+                    hasRead: true,
+                    hasNotify: false,
+                },
+                jk: {
+                    id: 'jk',
+                    name: 'JK',
+                    serviceUUID: '0000ffe0-0000-1000-8000-00805f9b34fb',
+                    writeCharUUID: '0000ffe1-0000-1000-8000-00805f9b34fb',
+                    readCharUUID: '0000ffe1-0000-1000-8000-00805f9b34fb',
+                    notifyCharUUID: '0000ffe1-0000-1000-8000-00805f9b34fb',
+                    // TODO: JK disable/enable commands are not publicly documented.
+                    // The 0x96 command is for reading cell info, not for control.
+                    disableCmd: null,
+                    enableCmd: null,
+                    readCmd: new Uint8Array([0x96, 0x00]),
+                    hasRead: true,
+                    hasNotify: true,
+                    readOnly: true, // mark as read-only because write commands are unknown
+                },
+                marstek: {
+                    id: 'marstek',
+                    name: 'Marstek',
+                    serviceUUID: '0000ff00-0000-1000-8000-00805f9b34fb',
+                    writeCharUUID: '0000ff02-0000-1000-8000-00805f9b34fb',
+                    readCharUUID: '0000ff01-0000-1000-8000-00805f9b34fb',
+                    notifyCharUUID: '0000ff01-0000-1000-8000-00805f9b34fb',
+                    // TODO: Marstek commands are not publicly documented.
+                    // The 0x73 format is known but specific commands are not.
+                    disableCmd: null,
+                    enableCmd: null,
+                    readCmd: null,
+                    hasRead: false,
+                    hasNotify: true,
+                    readOnly: true,
+                },
+            };
+
+            // Default poll interval (seconds)
+            const DEFAULT_POLL_INTERVAL = 3;
+            const MAX_LOG_ENTRIES = 500;
+
+            // ──────────────────────────────────────────────────────────────
+            //  2.  LOGGER  (singleton)
+            // ──────────────────────────────────────────────────────────────
+
+            class Logger {
+                constructor() {
+                    this.entries = [];
+                    this.listeners = [];
+                    this._bodyEl = document.getElementById('logBody');
+                }
+
+                log(level, message, data = null) {
+                    const ts = new Date();
+                    const entry = {
+                        ts: ts.toISOString(),
+                        time: ts.toLocaleTimeString('en-US', { hour12: false }),
+                        level, // 'info' | 'ok' | 'warn' | 'error'
+                        message,
+                        data: data ? JSON.stringify(data) : null,
+                    };
+                    this.entries.push(entry);
+                    if (this.entries.length > MAX_LOG_ENTRIES) {
+                        this.entries = this.entries.slice(-MAX_LOG_ENTRIES);
+                    }
+                    this._renderEntry(entry);
+                    this._notify(entry);
+                    // Also log to console
+                    const prefix = `[${entry.time}]`;
+                    switch (level) {
+                        case 'error':
+                            console.error(prefix, message, data || '');
+                            break;
+                        case 'warn':
+                            console.warn(prefix, message, data || '');
+                            break;
+                        case 'ok':
+                            console.log(prefix, '✅', message, data || '');
+                            break;
+                        default:
+                            console.log(prefix, message, data || '');
+                    }
+                    return entry;
+                }
+
+                info(msg, data) { return this.log('info', msg, data); }
+                ok(msg, data) { return this.log('ok', msg, data); }
+                warn(msg, data) { return this.log('warn', msg, data); }
+                error(msg, data) { return this.log('error', msg, data); }
+
+                _renderEntry(entry) {
+                    if (!this._bodyEl) return;
+                    const cls = `log-${entry.level}`;
+                    const line = document.createElement('div');
+                    line.innerHTML =
+                        `<span class="log-time">[${entry.time}]</span><span class="${cls}">${this._escape(entry.message)}</span>`;
+                    this._bodyEl.appendChild(line);
+                    this._bodyEl.scrollTop = this._bodyEl.scrollHeight;
+                }
+
+                _escape(str) {
+                    const div = document.createElement('div');
+                    div.textContent = str;
+                    return div.innerHTML;
+                }
+
+                _notify(entry) {
+                    for (const fn of this.listeners) fn(entry);
+                }
+
+                onEntry(fn) {
+                    this.listeners.push(fn);
+                }
+
+                getEntries() {
+                    return [...this.entries];
+                }
+
+                clear() {
+                    this.entries = [];
+                    if (this._bodyEl) this._bodyEl.innerHTML = '';
+                }
+
+                toCSV() {
+                    const rows = [['Time', 'Level', 'Message', 'Data']];
+                    for (const e of this.entries) {
+                        rows.push([e.time, e.level, e.message, e.data || '']);
+                    }
+                    return rows.map(r => r.join(',')).join('\n');
+                }
+
+                toJSON() {
+                    return JSON.stringify(this.entries, null, 2);
+                }
+
+                getText() {
+                    return this.entries.map(e => `[${e.time}] ${e.message}`).join('\n');
+                }
+            }
+
+            // ──────────────────────────────────────────────────────────────
+            //  3.  TOAST  (simple)
+            // ──────────────────────────────────────────────────────────────
+
+            class Toast {
+                constructor(container) {
+                    this.container = container || document.getElementById('toastContainer');
+                }
+
+                show(message, type = 'info', duration = 4000) {
+                    if (!this.container) return;
+                    const icons = {
+                        info: 'fa-info-circle',
+                        success: 'fa-check-circle',
+                        warning: 'fa-exclamation-triangle',
+                        error: 'fa-times-circle',
+                    };
+                    const el = document.createElement('div');
+                    el.className = `toast ${type}`;
+                    el.innerHTML = `
+                    <span class="toast-icon"><i class="fas ${icons[type] || icons.info}"></i></span>
+                    <span class="toast-msg">${this._escape(message)}</span>
+                    <button class="toast-close">&times;</button>
+                  `;
+                    el.querySelector('.toast-close').addEventListener('click', () => {
+                        el.remove();
+                    });
+                    this.container.appendChild(el);
+                    if (duration > 0) {
+                        setTimeout(() => { if (el.parentNode) el.remove(); }, duration);
+                    }
+                    return el;
+                }
+
+                _escape(str) {
+                    const d = document.createElement('div');
+                    d.textContent = str;
+                    return d.innerHTML;
+                }
+            }
+
+            // ──────────────────────────────────────────────────────────────
+            //  4.  BMS PROTOCOL DECODERS
+            // ──────────────────────────────────────────────────────────────
+
+            class BMSDecoder {
+                // ─── JBD ──────────────────────────────────────────────────
+                static decodeJBD(data) {
+                    if (!data || data.length < 20) return null;
+                    try {
+                        const d = new Uint8Array(data);
+                        // Look for start marker 0xDD 0xA5
+                        let start = -1;
+                        for (let i = 0; i < d.length - 2; i++) {
+                            if (d[i] === 0xDD && d[i + 1] === 0xA5) { start = i; break; }
+                        }
+                        if (start < 0) return null;
+                        // Basic sanity: length at offset 2
+                        const len = d[start + 2];
+                        if (start + len + 3 > d.length) return null;
+                        // Parse fields (typical JBD response format)
+                        const ofs = start + 3;
+                        const voltage = (d[ofs] << 8 | d[ofs + 1]) / 100;
+                        const current = ((d[ofs + 2] << 8 | d[ofs + 3]) - 30000) / 100;
+                        const capacity = (d[ofs + 4] << 8 | d[ofs + 5]) / 100;
+                        const soc = d[ofs + 6];
+                        const cycles = d[ofs + 7] << 8 | d[ofs + 8];
+                        const temp1 = ((d[ofs + 9] << 8 | d[ofs + 10]) - 2731) / 10;
+                        const temp2 = ((d[ofs + 11] << 8 | d[ofs + 12]) - 2731) / 10;
+                        // Cell voltages (up to 16 cells)
+                        const cellVolts = [];
+                        let cellStart = ofs + 13;
+                        for (let i = 0; i < 16 && cellStart + 1 < d.length; i++) {
+                            const v = (d[cellStart] << 8 | d[cellStart + 1]) / 1000;
+                            if (v > 0.1) cellVolts.push(v);
+                            cellStart += 2;
+                        }
+                        // MOSFET / status flags
+                        const mosfet = d[ofs + 45] || 0;
+                        const chargeMos = !!(mosfet & 0x01);
+                        const dischargeMos = !!(mosfet & 0x02);
+                        // Balancing status
+                        const balance = d[ofs + 46] || 0;
+                        const balancing = balance > 0;
+                        // Protection flags
+                        const prot = d[ofs + 47] || 0;
+                        const alarms = [];
+                        if (prot & 0x01) alarms.push('Overvoltage');
+                        if (prot & 0x02) alarms.push('Undervoltage');
+                        if (prot & 0x04) alarms.push('Overcurrent');
+                        if (prot & 0x08) alarms.push('Overtemp');
+                        if (prot & 0x10) alarms.push('Undertemp');
+
+                        return {
+                            voltage,
+                            current,
+                            capacity,
+                            soc,
+                            cycles,
+                            temps: [temp1, temp2].filter(t => t > -50 && t < 150),
+                            cellVolts,
+                            chargeMos,
+                            dischargeMos,
+                            balancing,
+                            alarms,
+                            raw: d,
+                        };
+                    } catch (_) { return null; }
+                }
+
+                // ─── Daly (Modbus) ──────────────────────────────────────
+                static decodeDaly(data) {
+                    if (!data || data.length < 20) return null;
+                    try {
+                        const d = new Uint8Array(data);
+                        // Modbus response: [addr, func, byteCount, data..., CRC]
+                        if (d[0] !== 0x01 || d[1] !== 0x03) return null;
+                        const bc = d[2];
+                        if (bc < 10) return null;
+                        const ofs = 3;
+                        const voltage = (d[ofs] << 8 | d[ofs + 1]) / 100;
+                        const current = ((d[ofs + 2] << 8 | d[ofs + 3]) - 30000) / 100;
+                        const soc = d[ofs + 4];
+                        const capacity = (d[ofs + 6] << 8 | d[ofs + 7]) / 100;
+                        const cycles = d[ofs + 8] << 8 | d[ofs + 9];
+                        const temp = ((d[ofs + 10] << 8 | d[ofs + 11]) - 2731) / 10;
+                        const mosfet = d[ofs + 12] || 0;
+                        const chargeMos = !!(mosfet & 0x01);
+                        const dischargeMos = !!(mosfet & 0x02);
+
+                        return {
+                            voltage,
+                            current,
+                            capacity,
+                            soc,
+                            cycles,
+                            temps: [temp].filter(t => t > -50 && t < 150),
+                            cellVolts: [], // Daly doesn't expose individual cells over this simple read
+                            chargeMos,
+                            dischargeMos,
+                            balancing: false,
+                            alarms: [],
+                            raw: d,
+                        };
+                    } catch (_) { return null; }
+                }
+
+                // ─── JK (placeholder) ──────────────────────────────────
+                static decodeJK(data) {
+                    // TODO: Implement JK protocol decoding.
+                    // The 0x96 command returns cell info, but the format is not fully documented.
+                    // For now, we return null to indicate "not implemented".
+                    return null;
+                }
+
+                // ─── Marstek (placeholder) ─────────────────────────────
+                static decodeMarstek(data) {
+                    // TODO: Implement Marstek protocol decoding.
+                    // The 0x73 format is known but specific response structures are not public.
+                    return null;
+                }
+
+                // ─── Factory ────────────────────────────────────────────
+                static decode(brandId, data) {
+                    switch (brandId) {
+                        case 'jbd':
+                            return BMSDecoder.decodeJBD(data);
+                        case 'daly':
+                            return BMSDecoder.decodeDaly(data);
+                        case 'jk':
+                            return BMSDecoder.decodeJK(data);
+                        case 'marstek':
+                            return BMSDecoder.decodeMarstek(data);
+                        default:
+                            return null;
+                    }
+                }
+            }
+
+            // ──────────────────────────────────────────────────────────────
+            //  5.  BMS CONNECTOR  (Web Bluetooth)
+            // ──────────────────────────────────────────────────────────────
+
+            class BMSConnector {
+                constructor(brandId, logger, toast) {
+                    this.brandId = brandId;
+                    this.config = BRAND_CONFIG[brandId];
+                    this.logger = logger;
+                    this.toast = toast;
+                    this.device = null;
+                    this.server = null;
+                    this.writeChar = null;
+                    this.readChar = null;
+                    this.notifyChar = null;
+                    this.isConnected = false;
+                    this.isConnecting = false;
+                    this._notifyHandler = null;
+                    this._onData = null;
+                    this._onDisconnect = null;
+                }
+
+                get connected() { return this.isConnected && this.device && this.device.gatt.connected; }
+
+                async connect() {
+                    if (this.isConnecting) {
+                        this.logger.warn('Connection already in progress');
+                        return false;
+                    }
+                    if (this.connected) {
+                        this.logger.info('Already connected');
+                        return true;
+                    }
+                    this.isConnecting = true;
+
+                    try {
+                        if (!navigator.bluetooth) {
+                            throw new Error('Web Bluetooth not supported. Use Chrome, Edge, or Opera.');
+                        }
+
+                        const config = this.config;
+                        let requestOptions;
+                        if (this.brandId === 'daly') {
+                            requestOptions = { filters: [{ namePrefix: 'DL-' }] };
+                        } else {
+                            requestOptions = { filters: [{ services: [config.serviceUUID] }] };
+                        }
+
+                        this.logger.info(`Scanning for ${config.name}...`);
+                        this.device = await navigator.bluetooth.requestDevice(requestOptions);
+                        this.logger.ok(`Device found: ${this.device.name || 'Unknown'}`);
+
+                        this.logger.info('Connecting to GATT...');
+                        this.server = await this.device.gatt.connect();
+                        this.logger.ok('GATT connected');
+
+                        this.logger.info('Discovering service...');
+                        const service = await this.server.getPrimaryService(config.serviceUUID);
+                        this.logger.ok(`Service ${config.serviceUUID} found`);
+
+                        this.logger.info('Getting write characteristic...');
+                        this.writeChar = await service.getCharacteristic(config.writeCharUUID);
+                        this.logger.ok('Write characteristic ready');
+
+                        // Read characteristic (optional)
+                        if (config.readCharUUID) {
+                            try {
+                                this.readChar = await service.getCharacteristic(config.readCharUUID);
+                                this.logger.ok('Read characteristic ready');
+                            } catch (_) {
+                                this.logger.warn('Read characteristic not available');
+                            }
+                        }
+
+                        // Notification characteristic (optional)
+                        if (config.notifyCharUUID) {
+                            try {
+                                this.notifyChar = await service.getCharacteristic(config.notifyCharUUID);
+                                this.logger.ok('Notification characteristic ready');
+                            } catch (_) {
+                                this.logger.warn('Notification characteristic not available');
+                            }
+                        }
+
+                        // Set up disconnect handler
+                        this.device.addEventListener('gattserverdisconnected', this._handleDisconnect.bind(this));
+
+                        this.isConnected = true;
+                        this.isConnecting = false;
+                        this.logger.ok(`✅ Connected to ${this.device.name || config.name}`);
+                        this.toast.show(`Connected to ${this.device.name || config.name}`, 'success');
+
+                        // Start notifications if available
+                        if (this.notifyChar && this._onData) {
+                            await this._setupNotifications();
+                        }
+
+                        return true;
+
+                    } catch (err) {
+                        this.isConnecting = false;
+                        this.isConnected = false;
+                        this.logger.error(`Connection failed: ${err.message}`);
+                        this.toast.show(`Connection failed: ${err.message}`, 'error', 5000);
+                        throw err;
+                    }
+                }
+
+                async _setupNotifications() {
+                    if (!this.notifyChar) return;
+                    try {
+                        await this.notifyChar.startNotifications();
+                        this.notifyChar.addEventListener('characteristicvaluechanged', (ev) => {
+                            const value = ev.target.value;
+                            if (value && this._onData) {
+                                this._onData(new Uint8Array(value.buffer));
+                            }
+                        });
+                        this.logger.ok('Notifications enabled');
+                    } catch (err) {
+                        this.logger.warn(`Could not enable notifications: ${err.message}`);
+                    }
+                }
+
+                _handleDisconnect() {
+                    this.isConnected = false;
+                    this.logger.warn('Device disconnected');
+                    this.toast.show('Device disconnected', 'warning', 3000);
+                    if (this._onDisconnect) this._onDisconnect();
+                }
+
+                async disconnect() {
+                    if (this.device && this.device.gatt) {
+                        try { this.device.gatt.disconnect(); } catch (_) {}
+                    }
+                    this.isConnected = false;
+                    this.device = null;
+                    this.server = null;
+                    this.writeChar = null;
+                    this.readChar = null;
+                    this.notifyChar = null;
+                    this.logger.info('Disconnected');
+                }
+
+                async write(data) {
+                    if (!this.writeChar) throw new Error('Write characteristic not available');
+                    if (!this.connected) throw new Error('Not connected');
+                    await this.writeChar.writeValue(data);
+                }
+
+                async read() {
+                    if (!this.readChar) throw new Error('Read characteristic not available');
+                    if (!this.connected) throw new Error('Not connected');
+                    const value = await this.readChar.readValue();
+                    return new Uint8Array(value.buffer);
+                }
+
+                onData(fn) {
+                    this._onData = fn;
+                }
+
+                onDisconnect(fn) {
+                    this._onDisconnect = fn;
+                }
+            }
+
+            // ──────────────────────────────────────────────────────────────
+            //  6.  DATA STORE  (reactive state)
+            // ──────────────────────────────────────────────────────────────
+
+            class BMSDataStore {
+                constructor() {
+                    this.data = {
+                        voltage: null,
+                        current: null,
+                        capacity: null,
+                        soc: null,
+                        cycles: null,
+                        temps: [],
+                        cellVolts: [],
+                        chargeMos: false,
+                        dischargeMos: false,
+                        balancing: false,
+                        alarms: [],
+                        raw: null,
+                        timestamp: null,
+                        brand: null,
+                    };
+                    this.history = {
+                        voltage: [],
+                        current: [],
+                        soc: [],
+                        temp: [],
+                        timestamps: [],
+                    };
+                    this.maxHistory = 120;
+                    this.listeners = [];
+                }
+
+                update(decoded, brandId) {
+                    if (!decoded) return;
+                    this.data = { ...this.data, ...decoded, brand: brandId, timestamp: Date.now() };
+                    // Push to history
+                    const ts = Date.now();
+                    const h = this.history;
+                    h.voltage.push({ x: ts, y: decoded.voltage });
+                    h.current.push({ x: ts, y: decoded.current });
+                    h.soc.push({ x: ts, y: decoded.soc });
+                    const avgTemp = decoded.temps && decoded.temps.length ? decoded.temps.reduce((a, b) => a + b, 0) /
+                        decoded.temps.length : null;
+                    h.temp.push({ x: ts, y: avgTemp });
+                    h.timestamps.push(ts);
+                    // Trim
+                    if (h.voltage.length > this.maxHistory) {
+                        h.voltage.shift();
+                        h.current.shift();
+                        h.soc.shift();
+                        h.temp.shift();
+                        h.timestamps.shift();
+                    }
+                    this._notify();
+                }
+
+                getLatest() { return { ...this.data }; }
+
+                getHistory() {
+                    return {
+                        voltage: [...this.history.voltage],
+                        current: [...this.history.current],
+                        soc: [...this.history.soc],
+                        temp: [...this.history.temp],
+                        timestamps: [...this.history.timestamps],
+                    };
+                }
+
+                onChange(fn) { this.listeners.push(fn); }
+
+                _notify() {
+                    for (const fn of this.listeners) fn(this.data, this.getHistory());
+                }
+
+                clearHistory() {
+                    this.history.voltage = [];
+                    this.history.current = [];
+                    this.history.soc = [];
+                    this.history.temp = [];
+                    this.history.timestamps = [];
+                    this._notify();
+                }
+            }
+
+            // ──────────────────────────────────────────────────────────────
+            //  7.  UI MANAGER
+            // ──────────────────────────────────────────────────────────────
+
+            class UIManager {
+                constructor(dataStore, logger) {
+                    this.dataStore = dataStore;
+                    this.logger = logger;
+                    this._elements = {
+                        voltage: document.getElementById('metricVoltage'),
+                        voltageSub: document.getElementById('metricVoltageSub'),
+                        current: document.getElementById('metricCurrent'),
+                        currentSub: document.getElementById('metricCurrentSub'),
+                        soc: document.getElementById('metricSOC'),
+                        socSub: document.getElementById('metricSOCSub'),
+                        temp: document.getElementById('metricTemp'),
+                        tempSub: document.getElementById('metricTempSub'),
+                        capacity: document.getElementById('metricCapacity'),
+                        capacitySub: document.getElementById('metricCapacitySub'),
+                        cycles: document.getElementById('metricCycles'),
+                        statusChip: document.getElementById('statusChip'),
+                        statusDot: document.getElementById('statusDot'),
+                        statusText: document.getElementById('statusText'),
+                        indicatorCharge: document.getElementById('indicatorCharge'),
+                        statusChargeText: document.getElementById('statusChargeText'),
+                        indicatorDischarge: document.getElementById('indicatorDischarge'),
+                        statusDischargeText: document.getElementById('statusDischargeText'),
+                        indicatorMosfet: document.getElementById('indicatorMosfet'),
+                        statusMosfetText: document.getElementById('statusMosfetText'),
+                        indicatorBalance: document.getElementById('indicatorBalance'),
+                        statusBalanceText: document.getElementById('statusBalanceText'),
+                        alarmBox: document.getElementById('alarmBox'),
+                        alarmText: document.getElementById('alarmText'),
+                        cellsGrid: document.getElementById('cellsGrid'),
+                        cellCountLabel: document.getElementById('cellCountLabel'),
+                        connectBtn: document.getElementById('connectBtn'),
+                        stopBtn: document.getElementById('stopBtn'),
+                        startBtn: document.getElementById('startBtn'),
+                        pollToggleBtn: document.getElementById('pollToggleBtn'),
+                        pollIcon: document.getElementById('pollIcon'),
+                        brandSelect: document.getElementById('brandSelect'),
+                        pollInterval: document.getElementById('pollInterval'),
+                    };
+                    this._boundUpdate = this._updateUI.bind(this);
+                    this.dataStore.onChange(this._boundUpdate);
+                }
+
+                setConnected(connected, brand) {
+                    const e = this._elements;
+                    e.connectBtn.disabled = connected;
+                    e.connectBtn.innerHTML = connected ?
+                        `<i class="fas fa-check-circle"></i> Connected` :
+                        `<i class="fas fa-bluetooth"></i> Connect`;
+                    e.connectBtn.style.background = connected ? 'var(--green)' : '';
+                    e.stopBtn.disabled = !connected;
+                    e.startBtn.disabled = !connected;
+                    e.pollToggleBtn.disabled = !connected;
+                    if (connected) {
+                        this._setStatus('connected', `Connected to ${brand || 'BMS'}`);
+                    } else {
+                        this._setStatus('off', 'Disconnected');
+                    }
+                }
+
+                setConnecting() {
+                    this._setStatus('connecting', 'Connecting...');
+                    const e = this._elements;
+                    e.connectBtn.disabled = true;
+                    e.connectBtn.innerHTML = `<span class="spinner"></span> Connecting`;
+                }
+
+                _setStatus(state, text) {
+                    const dot = this._elements.statusDot;
+                    const txt = this._elements.statusText;
+                    dot.className = `dot ${state}`;
+                    txt.textContent = text;
+                }
+
+                _updateUI(data, history) {
+                    if (!data) return;
+                    const e = this._elements;
+                    const fmt = (v, d) => v !== null && v !== undefined ? v.toFixed(d) : '--';
+
+                    // Voltage
+                    if (data.voltage !== null) {
+                        e.voltage.innerHTML = `${fmt(data.voltage, 2)} <span class="unit">V</span>`;
+                        e.voltageSub.textContent = `Pack`;
+                    }
+
+                    // Current
+                    if (data.current !== null) {
+                        const val = fmt(data.current, 1);
+                        const sign = data.current > 0 ? '+' : '';
+                        e.current.innerHTML = `${sign}${val} <span class="unit">A</span>`;
+                        e.currentSub.textContent = data.current > 0 ? 'Charging' : data.current < 0 ? 'Discharging' : 'Idle';
+                    }
+
+                    // SOC
+                    if (data.soc !== null) {
+                        e.soc.innerHTML = `${fmt(data.soc, 0)} <span class="unit">%</span>`;
+                        const soc = data.soc;
+                        e.socSub.textContent = soc > 80 ? 'Good' : soc > 40 ? 'Moderate' : soc > 15 ? 'Low' : 'Critical';
+                        e.socSub.style.color = soc > 80 ? 'var(--green)' : soc > 40 ? 'var(--yellow)' : 'var(--red)';
+                    }
+
+                    // Temperature
+                    if (data.temps && data.temps.length) {
+                        const avg = data.temps.reduce((a, b) => a + b, 0) / data.temps.length;
+                        const max = Math.max(...data.temps);
+                        const min = Math.min(...data.temps);
+                        e.temp.innerHTML = `${fmt(avg, 1)} <span class="unit">°C</span>`;
+                        e.tempSub.textContent = `max ${fmt(max, 1)} / min ${fmt(min, 1)}`;
+                    }
+
+                    // Capacity
+                    if (data.capacity !== null && data.voltage !== null) {
+                        // Approximate remaining capacity if we have SOC
+                        const total = data.capacity;
+                        const rem = data.soc !== null ? total * (data.soc / 100) : total;
+                        e.capacity.innerHTML = `${fmt(rem, 1)} <span class="unit">Ah</span>`;
+                        e.capacitySub.textContent = `/${fmt(total, 1)} Ah total`;
+                    }
+
+                    // Cycles
+                    if (data.cycles !== null) {
+                        e.cycles.textContent = fmt(data.cycles, 0);
+                    }
+
+                    // Status indicators
+                    this._setIndicator(e.indicatorCharge, data.chargeMos, 'Charge');
+                    e.statusChargeText.textContent = data.chargeMos ? 'ON' : 'OFF';
+                    this._setIndicator(e.indicatorDischarge, data.dischargeMos, 'Discharge');
+                    e.statusDischargeText.textContent = data.dischargeMos ? 'ON' : 'OFF';
+                    const mosOn = data.chargeMos || data.dischargeMos;
+                    this._setIndicator(e.indicatorMosfet, mosOn, 'MOSFET');
+                    e.statusMosfetText.textContent = mosOn ? 'ON' : 'OFF';
+                    this._setIndicator(e.indicatorBalance, data.balancing, 'Balance');
+                    e.statusBalanceText.textContent = data.balancing ? 'Active' : 'Idle';
+
+                    // Alarms
+                    if (data.alarms && data.alarms.length) {
+                        e.alarmBox.className = 'alarm-box error';
+                        e.alarmText.textContent = `⚠️ ${data.alarms.join(', ')}`;
+                    } else {
+                        e.alarmBox.className = 'alarm-box';
+                        e.alarmText.textContent = 'All systems nominal';
+                    }
+
+                    // Cell voltages
+                    if (data.cellVolts && data.cellVolts.length) {
+                        this._renderCells(data.cellVolts);
+                    }
+                }
+
+                _setIndicator(el, on, label) {
+                    el.className = `indicator ${on ? 'on' : 'off'}`;
+                    if (on) {
+                        el.style.boxShadow = '0 0 12px rgba(34,197,94,0.3)';
+                    } else {
+                        el.style.boxShadow = 'none';
+                    }
+                }
+
+                _renderCells(cells) {
+                    const grid = this._elements.cellsGrid;
+                    const label = this._elements.cellCountLabel;
+                    label.textContent = `${cells.length} cells`;
+                    if (!cells.length) {
+                        grid.innerHTML = '<div class="text-muted" style="grid-column:1/-1;text-align:center;padding:12px;">No cell data</div>';
+                        return;
+                    }
+                    const minV = Math.min(...cells);
+                    const maxV = Math.max(...cells);
+                    const avgV = cells.reduce((a, b) => a + b, 0) / cells.length;
+                    let html = '';
+                    for (let i = 0; i < cells.length; i++) {
+                        const v = cells[i];
+                        let cls = 'cell-item';
+                        if (v < avgV * 0.85) cls += ' low';
+                        else if (v < avgV * 0.75) cls += ' critical';
+                        else if (v > avgV * 1.05) cls += ' high';
+                        const bal = v > avgV * 1.02 ? '⚖️' : '';
+                        html += `
+                      <div class="${cls}">
+                        <div class="cell-num">#${i+1}</div>
+                        <div class="cell-volt">${v.toFixed(3)}V</div>
+                        <div class="cell-bal ${bal ? 'active' : ''}">${bal || '—'}</div>
+                      </div>
+                    `;
+                    }
+                    grid.innerHTML = html;
+                }
+
+                updatePollingState(polling) {
+                    const icon = this._elements.pollIcon;
+                    icon.className = polling ? 'fas fa-pause' : 'fas fa-play';
+                }
+            }
+
+            // ──────────────────────────────────────────────────────────────
+            //  8.  CHART MANAGER
+            // ──────────────────────────────────────────────────────────────
+
+            class ChartManager {
+                constructor() {
+                    this.charts = {};
+                    this._initCharts();
+                }
+
+                _initCharts() {
+                    const opts = (label, color, unit = '') => ({
+                        type: 'line',
+                        data: {
+                            labels: [],
+                            datasets: [{
+                                label: label,
+                                data: [],
+                                borderColor: color,
+                                backgroundColor: color + '22',
+                                fill: true,
+                                tension: 0.3,
+                                pointRadius: 0,
+                                borderWidth: 2,
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: true,
+                            plugins: {
+                                legend: { display: false },
+                            },
+                            scales: {
+                                x: { display: false, grid: { display: false } },
+                                y: {
+                                    display: true,
+                                    grid: { color: 'rgba(255,255,255,0.04)' },
+                                    ticks: {
+                                        color: '#94a3b8',
+                                        font: { size: 9 },
+                                        callback: (v) => v + unit,
+                                    },
+                                    min: 'auto',
+                                    max: 'auto',
+                                }
+                            },
+                            animation: { duration: 300 },
+                        }
+                    });
+
+                    this.charts.voltage = new Chart(
+                        document.getElementById('chartVoltage'),
+                        opts('Voltage', '#3b82f6', 'V')
+                    );
+                    this.charts.current = new Chart(
+                        document.getElementById('chartCurrent'),
+                        opts('Current', '#eab308', 'A')
+                    );
+                    this.charts.soc = new Chart(
+                        document.getElementById('chartSOC'),
+                        opts('SOC', '#22c55e', '%')
+                    );
+                    this.charts.temp = new Chart(
+                        document.getElementById('chartTemp'),
+                        opts('Temperature', '#f97316', '°C')
+                    );
+                    // Set Y axis min for SOC to 0
+                    this.charts.soc.options.scales.y.min = 0;
+                    this.charts.soc.options.scales.y.max = 100;
+                }
+
+                update(history) {
+                    if (!history) return;
+                    const maxPoints = 60;
+                    const getData = (arr) => {
+                        const slice = arr.slice(-maxPoints);
+                        return {
+                            labels: slice.map(() => ''),
+                            values: slice.map(p => p.y !== null && p.y !== undefined ? p.y : null),
+                        };
+                    };
+
+                    const updateChart = (key, data) => {
+                        const chart = this.charts[key];
+                        if (!chart) return;
+                        const { labels, values } = data;
+                        chart.data.labels = labels;
+                        chart.data.datasets[0].data = values;
+                        chart.update('none');
+                    };
+
+                    updateChart('voltage', getData(history.voltage));
+                    updateChart('current', getData(history.current));
+                    updateChart('soc', getData(history.soc));
+                    updateChart('temp', getData(history.temp));
+                }
+
+                resize() {
+                    for (const key in this.charts) {
+                        this.charts[key].resize();
+                    }
+                }
+            }
+
+            // ──────────────────────────────────────────────────────────────
+            //  9.  MAIN APPLICATION
+            // ──────────────────────────────────────────────────────────────
+
+            class App {
+                constructor() {
+                    // Core services
+                    this.logger = new Logger();
+                    this.toast = new Toast(document.getElementById('toastContainer'));
+                    this.dataStore = new BMSDataStore();
+                    this.uiManager = new UIManager(this.dataStore, this.logger);
+                    this.chartManager = new ChartManager();
+
+                    // State
+                    this.connector = null;
+                    this.brandId = 'jbd';
+                    this.polling = false;
+                    this.pollTimer = null;
+                    this.pollInterval = DEFAULT_POLL_INTERVAL;
+                    this._pendingRead = false;
+
+                    // Bind UI
+                    this._bindEvents();
+                    // Initial log
+                    this.logger.info('🚀 BMS Stopper v2.0 ready');
+                    this.logger.info('Select a BMS brand and click Connect');
+
+                    // Handle window resize for charts
+                    let resizeTimer;
+                    window.addEventListener('resize', () => {
+                        clearTimeout(resizeTimer);
+                        resizeTimer = setTimeout(() => this.chartManager.resize(), 300);
+                    });
+
+                    // Auto-connect on brand change? No, user must click.
+                }
+
+                _bindEvents() {
+                    const e = this.uiManager._elements;
+                    e.connectBtn.addEventListener('click', () => this._handleConnect());
+                    e.stopBtn.addEventListener('click', () => this._handleStop());
+                    e.startBtn.addEventListener('click', () => this._handleStart());
+                    e.pollToggleBtn.addEventListener('click', () => this._togglePolling());
+                    e.brandSelect.addEventListener('change', () => {
+                        this.brandId = e.brandSelect.value;
+                        this.logger.info(`Switched to ${BRAND_CONFIG[this.brandId].name}`);
+                        // If connected, reconnect?
+                        if (this.connector && this.connector.connected) {
+                            this.logger.warn('Brand changed while connected — disconnect and reconnect to apply');
+                            this.toast.show('Brand changed — please disconnect and reconnect', 'warning', 3000);
+                        }
+                    });
+                    e.pollInterval.addEventListener('change', () => {
+                        const val = parseFloat(e.pollInterval.value);
+                        if (val > 0 && val <= 30) {
+                            this.pollInterval = val;
+                            this.logger.info(`Poll interval set to ${val}s`);
+                            if (this.polling) {
+                                this._stopPolling();
+                                this._startPolling();
+                            }
+                        } else {
+                            e.pollInterval.value = this.pollInterval;
+                            this.logger.warn('Invalid poll interval, using previous value');
+                        }
+                    });
+
+                    // Log copy/export
+                    document.getElementById('logCopyBtn').addEventListener('click', () => {
+                        const text = this.logger.getText();
+                        navigator.clipboard?.writeText(text).then(() => {
+                            this.toast.show('Log copied to clipboard', 'success', 2000);
+                        }).catch(() => {
+                            // Fallback
+                            const ta = document.createElement('textarea');
+                            ta.value = text;
+                            document.body.appendChild(ta);
+                            ta.select();
+                            document.execCommand('copy');
+                            ta.remove();
+                            this.toast.show('Log copied', 'success', 2000);
+                        });
+                    });
+                    document.getElementById('logExportCsvBtn').addEventListener('click', () => {
+                        const csv = this.logger.toCSV();
+                        this._downloadFile(csv, 'bms_log.csv', 'text/csv');
+                        this.toast.show('CSV exported', 'success', 2000);
+                    });
+                    document.getElementById('logExportJsonBtn').addEventListener('click', () => {
+                        const json = this.logger.toJSON();
+                        this._downloadFile(json, 'bms_log.json', 'application/json');
+                        this.toast.show('JSON exported', 'success', 2000);
+                    });
+                    document.getElementById('logClearBtn').addEventListener('click', () => {
+                        this.logger.clear();
+                        this.toast.show('Log cleared', 'info', 1500);
+                    });
+                }
+
+                _downloadFile(content, filename, mime) {
+                    const blob = new Blob([content], { type: mime });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    URL.revokeObjectURL(url);
+                }
+
+                // ─── CONNECT ────────────────────────────────────────────
+
+                async _handleConnect() {
+                    if (this.connector && this.connector.connected) {
+                        // Disconnect
+                        await this._disconnect();
+                        return;
+                    }
+
+                    this.uiManager.setConnecting();
+                    this.logger.info(`Connecting to ${BRAND_CONFIG[this.brandId].name}...`);
+
+                    try {
+                        this.connector = new BMSConnector(this.brandId, this.logger, this.toast);
+                        this.connector.onData((data) => this._handleData(data));
+                        this.connector.onDisconnect(() => this._handleDisconnect());
+
+                        const ok = await this.connector.connect();
+                        if (ok) {
+                            this.uiManager.setConnected(true, BRAND_CONFIG[this.brandId].name);
+                            this.logger.ok('Ready — starting data poll');
+                            // Send a read command to get initial data
+                            this._sendReadCommand();
+                            // Start polling
+                            this._startPolling();
+                            // Update brand in data store
+                            this.dataStore.data.brand = this.brandId;
+                            // Enable controls
+                            this.uiManager._elements.stopBtn.disabled = false;
+                            this.uiManager._elements.startBtn.disabled = false;
+                        } else {
+                            this.uiManager.setConnected(false);
+                            this.logger.warn('Connection failed');
+                        }
+                    } catch (err) {
+                        this.logger.error(`Connection error: ${err.message}`);
+                        this.uiManager.setConnected(false);
+                        this.toast.show(`Connection error: ${err.message}`, 'error', 5000);
+                        if (this.connector) {
+                            try { await this.connector.disconnect(); } catch (_) {}
+                            this.connector = null;
+                        }
+                    }
+                }
+
+                async _disconnect() {
+                    this._stopPolling();
+                    if (this.connector) {
+                        try { await this.connector.disconnect(); } catch (_) {}
+                        this.connector = null;
+                    }
+                    this.uiManager.setConnected(false);
+                    this.logger.info('Disconnected');
+                    this.toast.show('Disconnected', 'info', 2000);
+                }
+
+                _handleDisconnect() {
+                    this._stopPolling();
+                    this.uiManager.setConnected(false);
+                    this.logger.warn('Device disconnected unexpectedly');
+                    this.toast.show('Disconnected unexpectedly — attempt reconnect?', 'warning', 4000);
+                    // Auto-reconnect attempt after a delay
+                    clearTimeout(this._reconnectTimer);
+                    this._reconnectTimer = setTimeout(() => {
+                        if (!this.connector || !this.connector.connected) {
+                            this.logger.info('Attempting auto-reconnect...');
+                            this._handleConnect();
+                        }
+                    }, 5000);
+                }
+
+                // ─── DATA HANDLING ──────────────────────────────────────
+
+                _handleData(rawData) {
+                    if (this._pendingRead) return;
+                    this._pendingRead = true;
+                    try {
+                        const decoded = BMSDecoder.decode(this.brandId, rawData);
+                        if (decoded) {
+                            this.dataStore.update(decoded, this.brandId);
+                            this.chartManager.update(this.dataStore.getHistory());
+                            // Update UI is triggered via dataStore onChange
+                        } else {
+                            this.logger.warn('Failed to decode data packet');
+                        }
+                    } catch (err) {
+                        this.logger.error(`Decode error: ${err.message}`);
+                    } finally {
+                        this._pendingRead = false;
+                    }
+                }
+
+                async _sendReadCommand() {
+                    if (!this.connector || !this.connector.connected) return;
+                    const config = BRAND_CONFIG[this.brandId];
+                    if (!config.hasRead || !config.readCmd) {
+                        // Some brands don't support read via command (they use notifications)
+                        return;
+                    }
+                    try {
+                        await this.connector.write(config.readCmd);
+                        // If we have a read characteristic, we might get a response synchronously
+                        if (this.connector.readChar) {
+                            try {
+                                const val = await this.connector.read();
+                                if (val) this._handleData(val);
+                            } catch (_) {
+                                // Read may not be supported
+                            }
+                        }
+                    } catch (err) {
+                        this.logger.warn(`Read command failed: ${err.message}`);
+                    }
+                }
+
+                // ─── POLLING ─────────────────────────────────────────────
+
+                _startPolling() {
+                    if (this.polling) return;
+                    this.polling = true;
+                    this.uiManager.updatePollingState(true);
+                    this.logger.info(`Polling started (${this.pollInterval}s)`);
+                    this._pollLoop();
+                }
+
+                _stopPolling() {
+                    this.polling = false;
+                    clearTimeout(this._pollTimer);
+                    this.uiManager.updatePollingState(false);
+                    this.logger.info('Polling stopped');
+                }
+
+                _togglePolling() {
+                    if (this.polling) {
+                        this._stopPolling();
+                    } else {
+                        this._startPolling();
+                    }
+                }
+
+                _pollLoop() {
+                    if (!this.polling) return;
+                    if (this.connector && this.connector.connected) {
+                        this._sendReadCommand();
+                    } else {
+                        this.logger.warn('Poll skipped — not connected');
+                        this._stopPolling();
+                        return;
+                    }
+                    this._pollTimer = setTimeout(() => this._pollLoop(), this.pollInterval * 1000);
+                }
+
+                // ─── STOP / START ──────────────────────────────────────
+
+                async _handleStop() {
+                    if (!this.connector || !this.connector.connected) {
+                        this.toast.show('Not connected', 'error', 2000);
+                        return;
+                    }
+                    const config = BRAND_CONFIG[this.brandId];
+                    if (!config.disableCmd) {
+                        this.toast.show(`${config.name}: STOP command not documented (TODO)`, 'warning', 4000);
+                        this.logger.warn(`STOP command not available for ${config.name}`);
+                        return;
+                    }
+                    try {
+                        await this.connector.write(config.disableCmd);
+                        this.logger.ok(`✅ STOP (disable discharge) command sent to ${config.name}`);
+                        this.toast.show(`STOP command sent to ${config.name}`, 'success', 3000);
+                        // Force a read to update status
+                        setTimeout(() => this._sendReadCommand(), 500);
+                    } catch (err) {
+                        this.logger.error(`STOP failed: ${err.message}`);
+                        this.toast.show(`STOP failed: ${err.message}`, 'error', 4000);
+                    }
+                }
+
+                async _handleStart() {
+                    if (!this.connector || !this.connector.connected) {
+                        this.toast.show('Not connected', 'error', 2000);
+                        return;
+                    }
+                    const config = BRAND_CONFIG[this.brandId];
+                    if (!config.enableCmd) {
+                        this.toast.show(`${config.name}: START command not documented (TODO)`, 'warning', 4000);
+                        this.logger.warn(`START command not available for ${config.name}`);
+                        return;
+                    }
+                    try {
+                        await this.connector.write(config.enableCmd);
+                        this.logger.ok(`✅ START (enable discharge) command sent to ${config.name}`);
+                        this.toast.show(`START command sent to ${config.name}`, 'success', 3000);
+                        setTimeout(() => this._sendReadCommand(), 500);
+                    } catch (err) {
+                        this.logger.error(`START failed: ${err.message}`);
+                        this.toast.show(`START failed: ${err.message}`, 'error', 4000);
+                    }
+                }
+            }
+
+            // ──────────────────────────────────────────────────────────────
+            //  10.  BOOT
+            // ──────────────────────────────────────────────────────────────
+
+            document.addEventListener('DOMContentLoaded', () => {
+                const app = new App();
+                // Expose for debugging
+                window.__app = app;
+            });
+
+        })();
+    </script>
+</body>
+</html>
